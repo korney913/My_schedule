@@ -1,0 +1,220 @@
+package com.example.myschedule.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.myschedule.R
+import com.example.myschedule.domain.ScheduleItem
+import com.example.myschedule.domain.AuthRepository
+import com.example.myschedule.domain.DayTemplate
+import com.example.myschedule.domain.ScheduleRepository
+import com.example.myschedule.domain.TemplateRepository
+import com.example.myschedule.domain.User
+import com.example.myschedule.presentation.util.UiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+data class PendingApply(val template: DayTemplate, val targetDate: LocalDate)
+
+@HiltViewModel
+class MainViewModel @Inject constructor(
+    private val scheduleRepository: ScheduleRepository,
+    private val templateRepository: TemplateRepository,
+    private val authRepository: AuthRepository,
+) : ViewModel() {
+
+    private val _selectedDate = MutableStateFlow<LocalDate?>(LocalDate.now())
+    val selectedDate: StateFlow<LocalDate?> = _selectedDate.asStateFlow()
+
+    private val _selectedTemplate = MutableStateFlow<DayTemplate?>(null)
+    val selectedTemplate: StateFlow<DayTemplate?> = _selectedTemplate.asStateFlow()
+
+    private val _userMessage = MutableSharedFlow<UiText>()
+    val userMessage: SharedFlow<UiText> = _userMessage.asSharedFlow()
+
+    private val _pendingTemplateApply = MutableStateFlow<PendingApply?>(null)
+    val pendingTemplateApply: StateFlow<PendingApply?> = _pendingTemplateApply.asStateFlow()
+    val currentUser: StateFlow<User?> = authRepository.currentUser
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+    val items: StateFlow<List<ScheduleItem>> = combine(
+        _selectedDate,
+        _selectedTemplate
+    ) { date, activeTemplate ->
+        activeTemplate to date
+    }.flatMapLatest { (activeTemplate, date) ->
+        if (activeTemplate != null) {
+            templateRepository.getEventsForTemplate(activeTemplate.id)
+        } else if(date!=null){
+            scheduleRepository.getEventsForDate(date)
+        }
+        else { flowOf(emptyList()) }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val templates: StateFlow<List<DayTemplate>> = templateRepository.getTemplates()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val appliedTemplates: StateFlow<Map<LocalDate, DayTemplate>> = templates.map { templateList ->
+        val map = mutableMapOf<LocalDate, DayTemplate>()
+        templateList.forEach { template ->
+            template.appliedDates.forEach { date ->
+                map[date] = template
+            }
+        }
+        map
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyMap()
+    )
+
+    init {
+        syncData()
+    }
+    fun onDateSelected(date: LocalDate) {
+        _selectedDate.value = date
+        _selectedTemplate.value = null
+    }
+
+    fun onTemplateSelected(template: DayTemplate) {
+        _selectedTemplate.value = template
+        _selectedDate.value = null
+    }
+    fun saveItem(item: ScheduleItem) {
+        viewModelScope.launch {
+            try {
+                val activeTemplate = _selectedTemplate.value
+                val currentDate = _selectedDate.value
+
+                if (activeTemplate != null) {
+                    templateRepository.saveItemToTemplate(item, activeTemplate.id)
+                } else if (currentDate != null) {
+                    scheduleRepository.saveItem(item, currentDate)
+                }
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_save_failed, e.localizedMessage))
+            }
+        }
+    }
+    fun saveItems(itemsList: List<ScheduleItem>) {
+        viewModelScope.launch {
+            try {
+                val activeTemplate = _selectedTemplate.value
+                val currentDate = _selectedDate.value
+
+                if (activeTemplate != null) {
+                    templateRepository.saveItemsToTemplate(itemsList, activeTemplate.id)
+                } else if (currentDate != null) {
+                    scheduleRepository.saveItems(itemsList, currentDate)
+                }
+
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_update_chain_failed))
+            }
+        }
+    }
+    fun deleteItem(item: ScheduleItem) {
+        viewModelScope.launch {
+            try {
+                scheduleRepository.deleteItem(item.id)
+                _userMessage.emit(UiText.StringResource(R.string.success_record_deleted, item.title))
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_delete_failed))
+            }        }
+    }
+    fun syncData() {
+        viewModelScope.launch {
+            try {
+                templateRepository.syncTemplates()
+                scheduleRepository.syncFutureEvents()
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_cloud_sync_failed))
+            }
+        }
+    }
+
+    fun saveTemplate(template: DayTemplate) {
+        viewModelScope.launch {
+            try {
+                templateRepository.saveTemplate(template)
+                _selectedTemplate.value = template
+                _selectedDate.value = null
+                _userMessage.emit(UiText.StringResource(R.string.success_template_saved,template.name))
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_save_template_failed))
+            }
+        }
+    }
+    fun applyTemplateToDate(template: DayTemplate, targetDate: LocalDate) {
+        viewModelScope.launch {
+            try {
+                val existingEvents = scheduleRepository.getEventsForDate(targetDate).first()
+                if (existingEvents.isEmpty()) {
+                    templateRepository.applyTemplateToDate(template.id, targetDate)
+                    _userMessage.emit(UiText.StringResource(R.string.success_template_applied,targetDate))
+                } else {
+                    _pendingTemplateApply.value = PendingApply(template, targetDate)
+                }
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_check_events_failed))
+            }
+        }
+    }
+    fun confirmApplyTemplate() {
+        val pending = _pendingTemplateApply.value ?: return
+        viewModelScope.launch {
+            try {
+                scheduleRepository.deleteEventsForDate(pending.targetDate)
+                templateRepository.applyTemplateToDate(pending.template.id, pending.targetDate)
+                _userMessage.emit(UiText.StringResource(R.string.success_template_applied,pending.targetDate))
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_apply_template_failed))
+            } finally {
+                _pendingTemplateApply.value = null
+            }
+        }
+    }
+
+    fun dismissApplyTemplate() {
+        _pendingTemplateApply.value = null
+    }
+
+    fun signInWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            val result = authRepository.signInWithGoogleToken(idToken)
+            if (result.isSuccess) {
+                scheduleRepository.clearLocalEvents()
+                templateRepository.clearLocalTemplates()
+                syncData()
+                _userMessage.emit(UiText.StringResource(R.string.success_sign_in))
+            } else {
+                _userMessage.emit(UiText.StringResource(R.string.error_sign_out_failed))
+            }
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                scheduleRepository.clearLocalEvents()
+                templateRepository.clearLocalTemplates()
+                authRepository.signOut()
+                _userMessage.emit(UiText.StringResource(R.string.success_sign_out))
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_sign_out_failed))
+            }
+        }
+    }
+}

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Schedule</string>
+    <string name="event">Событие</string>
+    <string name="mini_event">Напоминание</string>
+
+    <string name="apply_template">Применить макет</string>
+    <string name="dialog_clear_day_message">На %1$s уже запланированы действия. Очистить этот день и применить макет?</string>
+    <string name="dialog_clear_day_confirm">Очистить день и применить</string>
+    <string name="dialog_clear_day_cancel">Отмена</string>
+
+    <string name="title_template">Макет %1$s</string>
+    <string name="title_day_template">Макеты дней</string>
+    <string name="title_color_picker">Выбор цвета (RGB)</string>
+    <string name="color_red">Красный (R): %1$d</string>
+    <string name="color_green">Зеленый (G): %1$d</string>
+    <string name="color_blue">Синий (B): %1$d</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_select">Выбрать</string>
+
+    <string name="user">Пользователь</string>
+    <string name="action_switch_account">Войти в другой аккаунт</string>
+    <string name="action_sign_out">Выйти</string>
+    <string name="action_sign_in_google">Войти через Google</string>
+
+    <string name="title_create_template">Создание макета</string>
+    <string name="label_name">Название</string>
+    <string name="label_event_color">Цвет события</string>
+    <string name="action_save">Сохранить</string>
+
+    <string name="title_edit_event">Редактирование события</string>
+    <string name="title_create_event">Создание события</string>
+    <string name="label_time">Время</string>
+    <string name="label_start_time">Начало: %1$s</string>
+    <string name="label_end_time">Конец: %1$s</string>
+
+    <string name="error_end_time_must_be_after_start">⚠️ Время окончания должно быть позже начала</string>
+    <string name="error_time_overlaps_with">⚠️ Время пересекается с «%1$s»</string>
+    <string name="label_icon">Иконка</string>
+    <string name="label_template_color">Цвет макета</string>
+
+    <string name="action_delete">Удалить</string>
+    <string name="dialog_delete_event">Удалить событие?</string>
+    <string name="dialog_delete_event_message">Вы уверены, что хотите удалить «%1$s»? Это действие нельзя отменить.</string>
+    <string name="action_ok">ОК</string>
+    <string name="label_enter_time">Введите время</string>
+
+    <string name="error_save_failed">Ошибка сохранения: %1$s</string>
+    <string name="error_unknown">Неизвестная ошибка</string>
+    <string name="error_update_chain_failed">Не удалось обновить цепочку событий</string>
+    <string name="success_record_deleted">Запись «%1$s» удалена</string>
+    <string name="error_delete_failed">Ошибка при удалении</string>
+    <string name="error_cloud_sync_failed">Не удалось синхронизировать данные с облаком</string>
+    <string name="success_template_saved">Макет «%1$s» сохранен</string>
+    <string name="error_save_template_failed">Ошибка при сохранении макета</string>
+    <string name="success_template_applied">Макет применен на %1$s</string>
+    <string name="error_check_events_failed">Ошибка при проверке событий дня</string>
+    <string name="error_apply_template_failed">Не удалось применить макет</string>
+    <string name="success_sign_in">Успешный вход в аккаунт</string>
+    <string name="success_sign_out">Вы вышли из аккаунта</string>
+    <string name="error_sign_out_failed">Ошибка при выходе из аккаунта</string>
+
+    <string name="action_send_email">Отправить письмо</string>
+    <string name="action_order_food">Заказать еду</string>
+    <string name="action_make_call">Позвонить</string>
+    <string name="action_open_maps">Открыть карты</string>
+    <string name="error_cannot_open_app">Не удалось открыть приложение</string>
+    <string name="title_choose_email_app">Выберите почтовое приложение</string>
+    <string name="action_add_template">Добавить макет</string>
+
+</resources>

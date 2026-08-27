@@ -1,0 +1,70 @@
+<resources>
+    <string name="app_name">My Schedule</string>
+    <string name="event">Event</string>
+    <string name="mini_event">Reminder</string>
+
+    <string name="apply_template">Apply template</string>
+    <string name="dialog_clear_day_message">Actions are already scheduled for %1$s. Clear this day and apply the template?</string>
+    <string name="dialog_clear_day_confirm">Clear day and apply</string>
+    <string name="dialog_clear_day_cancel">Cancel</string>
+
+    <string name="title_template">Template %1$s</string>
+    <string name="title_day_template">Day templates</string>
+    <string name="title_color_picker">Color picker (RGB)</string>
+    <string name="color_red">Red (R): %1$d</string>
+    <string name="color_green">Green (G): %1$d</string>
+    <string name="color_blue">Blue (B): %1$d</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_select">Select</string>
+
+    <string name="user">User</string>
+    <string name="action_switch_account">Switch account</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+
+    <string name="title_create_template">Create template</string>
+    <string name="label_name">Name</string>
+    <string name="label_event_color">Event color</string>
+    <string name="action_save">Save</string>
+
+    <string name="title_edit_event">Edit record</string>
+    <string name="title_create_event">Create event</string>
+    <string name="label_time">Time</string>
+    <string name="label_start_time">Start: %1$s</string>
+    <string name="label_end_time">End: %1$s</string>
+
+    <string name="error_end_time_must_be_after_start">⚠️ End time must be after start time</string>
+    <string name="error_time_overlaps_with">⚠️ Time overlaps with \"%1$s\"</string>
+    <string name="label_icon">Icon</string>
+    <string name="label_template_color">Template color</string>
+
+    <string name="action_delete">Delete</string>
+    <string name="dialog_delete_event">Delete event?</string>
+    <string name="dialog_delete_event_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
+    <string name="action_ok">OK</string>
+    <string name="label_enter_time">Enter time</string>
+
+    <string name="error_save_failed">Save error: %1$s</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="error_update_chain_failed">Failed to update event chain</string>
+    <string name="success_record_deleted">Record \"%1$s\" deleted</string>
+    <string name="error_delete_failed">Error deleting</string>
+    <string name="error_cloud_sync_failed">Failed to sync data with cloud</string>
+    <string name="success_template_saved">Layout \"%1$s\" saved</string>
+    <string name="error_save_template_failed">Error saving layout</string>
+    <string name="success_template_applied">Layout applied to %1$s</string>
+    <string name="error_check_events_failed">Error checking day events</string>
+    <string name="error_apply_template_failed">Failed to apply layout</string>
+    <string name="success_sign_in">Successfully signed in</string>
+    <string name="success_sign_out">Successfully signed out</string>
+
+    <string name="error_sign_out_failed">Error signing out</string>
+    <string name="action_send_email">Send email</string>
+    <string name="action_order_food">Order food</string>
+    <string name="action_make_call">Call</string>
+    <string name="action_open_maps">Open maps</string>
+    <string name="error_cannot_open_app">Could not open the app</string>
+    <string name="title_choose_email_app">Choose email app</string>
+    <string name="action_add_template">Add template</string>
+
+</resources>
