@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -40,6 +41,7 @@ fun TemplateDropdownBar(
     dayBoundsMap: Map<LocalDate, Rect>,
     selectedTemplate: DayTemplate?,
     onSaveTemplate: (DayTemplate) -> Unit,
+    onDeleteTemplate: (DayTemplate) -> Unit,
     onTemplateClick: (DayTemplate) -> Unit,
     onTemplateDroppedOnDate: (DayTemplate, LocalDate) -> Unit,
     modifier: Modifier = Modifier
@@ -82,6 +84,7 @@ fun TemplateDropdownBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 templates.forEach { template ->
                     TemplateRowItem(
@@ -94,6 +97,9 @@ fun TemplateDropdownBar(
                         },
                         onChangeTemplate = { newTemplate ->
                             onSaveTemplate(newTemplate)
+                        },
+                        onDeleteClick = {
+                            onDeleteTemplate(template)
                         }
                     )
                 }
@@ -128,12 +134,15 @@ private fun TemplateRowItem(
     onClick: () -> Unit,
     onDropOnDate: (LocalDate) -> Unit,
     onChangeTemplate: (DayTemplate) -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     var isDragging by remember { mutableStateOf(false) }
     var boxPositionInWindow by remember { mutableStateOf(Offset.Zero) }
 
     var showColorPicker by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+
     val templateColor = remember(template.colorHex) {
         Color(template.colorHex.toInt())
     }
@@ -141,68 +150,84 @@ private fun TemplateRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                else Color.Transparent,
-                shape = RoundedCornerShape(12.dp)
+                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(10.dp)
             )
-            .then(
-                if (isSelected) Modifier.border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(12.dp)
-                ) else Modifier
+            .border(
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(10.dp)
             )
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
-                .size(28.dp)
-                .clickable(onClick = {
-                    onClick()
-                    showColorPicker = true
-                })
-                .onGloballyPositioned { coordinates ->
-                    if (!isDragging) {
-                        boxPositionInWindow = coordinates.boundsInWindow().center
-                    }                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = {
-                            isDragging = true
-                        },
-                        onDragEnd = {
-                            isDragging = false
-                            val dropPoint = boxPositionInWindow + dragOffset
-                            val targetDay = dayBoundsMap.entries.firstOrNull { (_, bounds) ->
-                                bounds.contains(dropPoint)
-                            }?.key
-                            if (targetDay != null) {
-                                onDropOnDate(targetDay)
-                            }
-                            dragOffset = Offset.Zero
-                        },
-                        onDragCancel = {
-                            isDragging = false
-                            dragOffset = Offset.Zero
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            dragOffset += dragAmount
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
+                    .size(28.dp)
+                    .clickable(onClick = {
+                        onClick()
+                        showColorPicker = true
+                    })
+                    .onGloballyPositioned { coordinates ->
+                        if (!isDragging) {
+                            boxPositionInWindow = coordinates.boundsInWindow().center
                         }
-                    )
-                }
-                .background(Color(template.colorHex.toInt()), RoundedCornerShape(8.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = template.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = {
+                                isDragging = true
+                            },
+                            onDragEnd = {
+                                isDragging = false
+                                val dropPoint = boxPositionInWindow + dragOffset
+                                val targetDay = dayBoundsMap.entries.firstOrNull { (_, bounds) ->
+                                    bounds.contains(dropPoint)
+                                }?.key
+                                if (targetDay != null) {
+                                    onDropOnDate(targetDay)
+                                }
+                                dragOffset = Offset.Zero
+                            },
+                            onDragCancel = {
+                                isDragging = false
+                                dragOffset = Offset.Zero
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                dragOffset += dragAmount
+                            }
+                        )
+                    }
+                    .background(Color(template.colorHex.toInt()), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = template.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        IconButton(
+            onClick = { showDeleteConfirmDialog = true },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.DeleteOutline,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
     if (showColorPicker) {
         RgbColorPickerDialog(
@@ -211,6 +236,41 @@ private fun TemplateRowItem(
                 onChangeTemplate(template.copy(colorHex = newColor.toArgb().toLong()))
             },
             onDismissRequest = { showColorPicker = false }
+        )
+    }
+    if (showDeleteConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.dialog_delete_template_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.dialog_delete_template_message, template.name),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteClick()
+                        showDeleteConfirmDialog = false
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            }
         )
     }
 }

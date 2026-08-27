@@ -1,6 +1,7 @@
 package com.example.myschedule.data.repository
 
 import com.example.myschedule.data.FirebaseDataSource
+import com.example.myschedule.data.DefaultTemplates
 import com.example.myschedule.data.local.dao.EventDao
 import com.example.myschedule.data.local.dao.TemplateDao
 import com.example.myschedule.data.toDomainModel
@@ -11,6 +12,7 @@ import com.example.myschedule.domain.TemplateRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -109,7 +111,6 @@ class TemplateRepositoryImpl @Inject constructor(
             runCatching { firebaseDataSource.saveTemplate(updatedTemplate) }
         }
 
-        // 2. Клонируем ивенты макета на целевую дату
         val templateEvents = eventDao.getEventsForTemplate(templateId).first()
         val clonedEntities = templateEvents.map { eventEntity ->
             eventEntity.copy(
@@ -118,11 +119,7 @@ class TemplateRepositoryImpl @Inject constructor(
                 templateId = null
             )
         }
-
-        // ПАКЕТНАЯ ВСТАВКА В ROOM
         eventDao.insertEvents(clonedEntities)
-
-        // Фоновая отправка в Firebase
         runCatching {
             clonedEntities.forEach { firebaseDataSource.saveEvent(it) }
         }
@@ -145,6 +142,21 @@ class TemplateRepositoryImpl @Inject constructor(
             val remoteTemplates = firebaseDataSource.getTemplates()
             remoteTemplates.forEach { templateEntity ->
                 templateDao.insertTemplate(templateEntity)
+            }
+        }
+    }
+    override suspend fun seedDefaultTemplatesIfEmpty() {
+        val existingTemplates = templateDao.getAllTemplates().firstOrNull() ?: emptyList()
+
+        if (existingTemplates.isEmpty()) {
+            val defaultTemplates = DefaultTemplates.getDefaultTemplates()
+
+            defaultTemplates.forEach { template ->
+                saveTemplate(template)
+
+                template.items.forEach { item ->
+                    saveItemToTemplate(item, template.id)
+                }
             }
         }
     }

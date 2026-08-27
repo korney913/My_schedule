@@ -59,6 +59,10 @@
     <string name="success_sign_in">Успешный вход в аккаунт</string>
     <string name="success_sign_out">Вы вышли из аккаунта</string>
     <string name="error_sign_out_failed">Ошибка при выходе из аккаунта</string>
+    <string name="dialog_delete_template_title">Удалить макет?</string>
+    <string name="dialog_delete_template_message">Вы действительно хотите удалить макет «%1$s»?</string>
+    <string name="success_template_deleted">Макет «%1$s» удалён</string>
+    <string name="error_delete_template_failed">Ошибка при удалении макета</string>
 
     <string name="action_send_email">Отправить письмо</string>
     <string name="action_order_food">Заказать еду</string>

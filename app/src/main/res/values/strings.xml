@@ -57,6 +57,10 @@
     <string name="error_apply_template_failed">Failed to apply layout</string>
     <string name="success_sign_in">Successfully signed in</string>
     <string name="success_sign_out">Successfully signed out</string>
+    <string name="dialog_delete_template_title">Delete template?</string>
+    <string name="dialog_delete_template_message">Are you sure you want to delete the template \"%1$s\"?</string>
+    <string name="success_template_deleted">Template \"%1$s\" deleted</string>
+    <string name="error_delete_template_failed">Failed to delete template</string>
 
     <string name="error_sign_out_failed">Error signing out</string>
     <string name="action_send_email">Send email</string>

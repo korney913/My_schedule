@@ -98,6 +98,9 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
                     onSaveTemplate = { newTemplate ->
                         viewModel.saveTemplate(newTemplate)
                     },
+                    onDeleteTemplate = { template ->
+                        viewModel.deleteTemplate(template)
+                    },
                     onTemplateClick = { template ->
                         viewModel.onTemplateSelected(template)
                     },

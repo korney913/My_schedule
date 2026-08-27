@@ -81,7 +81,7 @@ class MainViewModel @Inject constructor(
     )
 
     init {
-        syncData()
+        syncData(false)
     }
     fun onDateSelected(date: LocalDate) {
         _selectedDate.value = date
@@ -134,11 +134,14 @@ class MainViewModel @Inject constructor(
                 _userMessage.emit(UiText.StringResource(R.string.error_delete_failed))
             }        }
     }
-    fun syncData() {
+    fun syncData(newSignIn: Boolean) {
         viewModelScope.launch {
             try {
                 templateRepository.syncTemplates()
                 scheduleRepository.syncFutureEvents()
+                if(newSignIn) {
+                    templateRepository.seedDefaultTemplatesIfEmpty()
+                }
             } catch (e: Exception) {
                 _userMessage.emit(UiText.StringResource(R.string.error_cloud_sync_failed))
             }
@@ -157,7 +160,17 @@ class MainViewModel @Inject constructor(
             }
         }
     }
-    fun applyTemplateToDate(template: DayTemplate, targetDate: LocalDate) {
+    fun deleteTemplate(template: DayTemplate) {
+        viewModelScope.launch {
+            try {
+                templateRepository.deleteTemplate(template.id)
+                _userMessage.emit(UiText.StringResource(R.string.success_template_deleted,template.name))
+            } catch (e: Exception) {
+                _userMessage.emit(UiText.StringResource(R.string.error_delete_template_failed))
+            }
+        }
+    }
+        fun applyTemplateToDate(template: DayTemplate, targetDate: LocalDate) {
         viewModelScope.launch {
             try {
                 val existingEvents = scheduleRepository.getEventsForDate(targetDate).first()
@@ -197,7 +210,7 @@ class MainViewModel @Inject constructor(
             if (result.isSuccess) {
                 scheduleRepository.clearLocalEvents()
                 templateRepository.clearLocalTemplates()
-                syncData()
+                syncData(true)
                 _userMessage.emit(UiText.StringResource(R.string.success_sign_in))
             } else {
                 _userMessage.emit(UiText.StringResource(R.string.error_sign_out_failed))

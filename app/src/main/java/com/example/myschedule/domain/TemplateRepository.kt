@@ -14,5 +14,6 @@ interface TemplateRepository {
     suspend fun deleteTemplateFromDate(targetDate: LocalDate)
     suspend fun applyTemplateToDate(templateId: String, targetDate: LocalDate)
     suspend fun syncTemplates()
+    suspend fun seedDefaultTemplatesIfEmpty()
     suspend fun clearLocalTemplates()
 }
