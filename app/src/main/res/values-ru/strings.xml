@@ -59,6 +59,7 @@
     <string name="success_sign_in">Успешный вход в аккаунт</string>
     <string name="success_sign_out">Вы вышли из аккаунта</string>
     <string name="error_sign_out_failed">Ошибка при выходе из аккаунта</string>
+    <string name="error_sign_in_failed">Ошибка при входе в аккаунт</string>
     <string name="dialog_delete_template_title">Удалить макет?</string>
     <string name="dialog_delete_template_message">Вы действительно хотите удалить макет «%1$s»?</string>
     <string name="success_template_deleted">Макет «%1$s» удалён</string>
@@ -72,4 +73,9 @@
     <string name="title_choose_email_app">Выберите почтовое приложение</string>
     <string name="action_add_template">Добавить макет</string>
 
+    <string name="title_welcome_onboarding">Добро пожаловать в MySchedule!</string>
+    <string name="hint_select_date">Нажмите на день в календаре для выбора расписания.</string>
+    <string name="hint_drag_event">Зажмите и перетаскивайте событие для смены времени.</string>
+    <string name="hint_drag_template">Зажмите цветной квадратик макета и перетащите его прямо на день в календаре!</string>
+    <string name="action_got_it">Отлично, понятно!</string>
 </resources>

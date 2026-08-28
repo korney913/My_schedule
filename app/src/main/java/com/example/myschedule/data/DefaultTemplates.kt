@@ -30,13 +30,11 @@ object DefaultTemplates {
                     endTime = LocalTime.of(18, 0),
                     colorHex = 0xFF3F51B5L
                 ),
-                ScheduleItem.Event(
+                ScheduleItem.MiniEvent(
                     id = "default_event_lunch",
                     title = "Обед",
                     iconType = AppIconType.LUNCH,
                     startTime = LocalTime.of(13, 0),
-                    endTime = LocalTime.of(14, 0),
-                    colorHex = 0xFFFF9800L
                 )
             )
         )

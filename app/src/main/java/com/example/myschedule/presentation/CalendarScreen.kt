@@ -11,7 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,26 +33,29 @@ import java.time.format.TextStyle
 import java.util.Locale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import com.example.myschedule.domain.DayTemplate
 import com.example.myschedule.presentation.components.LanguageFlipButton
 import com.example.myschedule.presentation.components.ThemeToggleButton
 import com.example.myschedule.presentation.components.UserAvatarButton
-import com.example.myschedule.ui.theme.LocalThemeHandler
 
 @Composable
 fun CalendarScreen(
     currentUser: User?,
     selectedDate: LocalDate?,
+    isDarkTheme: Boolean,
+    onThemeChanged: (Boolean) -> Unit,
+    currentLanguage: String,
+    onLanguageChanged: (String) -> Unit,
     onDateSelected: (LocalDate) -> Unit,
     onSignInWithToken: (String) -> Unit,
     onSignOutClick: () -> Unit,
     dayBoundsMap: MutableMap<LocalDate, Rect> = remember { mutableStateMapOf() },
     appliedTemplates: Map<LocalDate, DayTemplate> = emptyMap()
 ) {
-    val themeHandler = LocalThemeHandler.current
-
     val today = remember { LocalDate.now() }
     val currentMonth = remember { YearMonth.now() }
     val startMonth = remember { currentMonth.minusMonths(100) }
@@ -84,12 +89,13 @@ fun CalendarScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ThemeToggleButton(
-                    isDarkTheme = themeHandler.isDarkTheme,
-                    onThemeChanged = { newIsDark ->
-                        themeHandler.onThemeChanged(newIsDark)
-                    }
+                    isDarkTheme = isDarkTheme,
+                    onThemeChanged = onThemeChanged
                 )
-                LanguageFlipButton()
+                LanguageFlipButton(
+                    currentLanguage = currentLanguage,
+                    onLanguageChanged = onLanguageChanged
+                )
                 UserAvatarButton(
                     currentUser = currentUser,
                     onSignInWithToken = { idToken ->
@@ -164,14 +170,14 @@ fun DayCell(
             .then(
                 if (isSelected) {
                     Modifier.border(
-                        width = 1.dp,
+                        width = 2.dp,
                         color = MaterialTheme.colorScheme.primary,
                         shape = CircleShape
                     )
                 } else Modifier
             )
             .clip(CircleShape)
-            .background(color = appliedTemplateColor?.copy(alpha = 0.3f) ?: Color.Transparent)
+            .background(color = appliedTemplateColor?.copy(alpha = 0.5f) ?: Color.Transparent)
             .clickable(enabled = isCurrentMonth) { onClick(day) },
         contentAlignment = Alignment.Center
     ) {

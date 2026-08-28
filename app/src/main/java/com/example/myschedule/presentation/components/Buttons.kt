@@ -1,6 +1,7 @@
 package com.example.myschedule.presentation.components
 
 import android.app.Activity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import coil.compose.AsyncImage
-import com.example.myschedule.data.local.preferences.LanguagePreferences
 import com.example.myschedule.domain.User
 import com.example.myschedule.presentation.util.fetchGoogleIdToken
 import com.example.myschedule.R
@@ -232,22 +233,20 @@ fun UserAvatarButton(
 
 @Composable
 fun LanguageFlipButton(
+    currentLanguage: String,
+    onLanguageChanged: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val langPrefs = remember { LanguagePreferences(context) }
-    val isRussian = langPrefs.languageTag.startsWith("ru")
-    val commonBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+    val isRussian = currentLanguage.startsWith("ru")
     OutlinedButton(
         onClick = {
             val newLang = if (isRussian) "en" else "ru"
-            langPrefs.languageTag = newLang
-            (context as? Activity)?.recreate()
+            onLanguageChanged(newLang)
         },
         modifier = modifier.size(40.dp),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
         shape = CircleShape,
-        border = commonBorder
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
     ) {
         Text(
             text = if (isRussian) "RU" else "EN",

@@ -61,8 +61,9 @@
     <string name="dialog_delete_template_message">Are you sure you want to delete the template \"%1$s\"?</string>
     <string name="success_template_deleted">Template \"%1$s\" deleted</string>
     <string name="error_delete_template_failed">Failed to delete template</string>
-
     <string name="error_sign_out_failed">Error signing out</string>
+    <string name="error_sign_in_failed">Error signing in</string>
+
     <string name="action_send_email">Send email</string>
     <string name="action_order_food">Order food</string>
     <string name="action_make_call">Call</string>
@@ -71,4 +72,9 @@
     <string name="title_choose_email_app">Choose email app</string>
     <string name="action_add_template">Add template</string>
 
+    <string name="title_welcome_onboarding">Welcome to MySchedule!</string>
+    <string name="hint_select_date">Tap a day on the calendar to select a schedule.</string>
+    <string name="hint_drag_event">Press and hold an event, then drag it to change the time.</string>
+    <string name="hint_drag_template">Press and hold the colored layout square, then drag it directly onto a day on the calendar!</string>
+    <string name="action_got_it">Got it!</string>
 </resources>

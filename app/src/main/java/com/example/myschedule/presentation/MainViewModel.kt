@@ -3,18 +3,19 @@ package com.example.myschedule.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myschedule.R
+import com.example.myschedule.data.local.AppPreferences
 import com.example.myschedule.domain.ScheduleItem
 import com.example.myschedule.domain.AuthRepository
 import com.example.myschedule.domain.DayTemplate
 import com.example.myschedule.domain.ScheduleRepository
 import com.example.myschedule.domain.TemplateRepository
-import com.example.myschedule.domain.User
 import com.example.myschedule.presentation.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+
 data class PendingApply(val template: DayTemplate, val targetDate: LocalDate)
 
 @HiltViewModel
@@ -22,26 +23,15 @@ class MainViewModel @Inject constructor(
     private val scheduleRepository: ScheduleRepository,
     private val templateRepository: TemplateRepository,
     private val authRepository: AuthRepository,
+    private val appPreferences: AppPreferences
 ) : ViewModel() {
-
     private val _selectedDate = MutableStateFlow<LocalDate?>(LocalDate.now())
-    val selectedDate: StateFlow<LocalDate?> = _selectedDate.asStateFlow()
-
     private val _selectedTemplate = MutableStateFlow<DayTemplate?>(null)
-    val selectedTemplate: StateFlow<DayTemplate?> = _selectedTemplate.asStateFlow()
-
+    private val _pendingTemplateApply = MutableStateFlow<PendingApply?>(null)
     private val _userMessage = MutableSharedFlow<UiText>()
     val userMessage: SharedFlow<UiText> = _userMessage.asSharedFlow()
 
-    private val _pendingTemplateApply = MutableStateFlow<PendingApply?>(null)
-    val pendingTemplateApply: StateFlow<PendingApply?> = _pendingTemplateApply.asStateFlow()
-    val currentUser: StateFlow<User?> = authRepository.currentUser
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
-        )
-    val items: StateFlow<List<ScheduleItem>> = combine(
+    private val itemsFlow: Flow<List<ScheduleItem>> = combine(
         _selectedDate,
         _selectedTemplate
     ) { date, activeTemplate ->
@@ -49,37 +39,75 @@ class MainViewModel @Inject constructor(
     }.flatMapLatest { (activeTemplate, date) ->
         if (activeTemplate != null) {
             templateRepository.getEventsForTemplate(activeTemplate.id)
-        } else if(date!=null){
+        } else if (date != null) {
             scheduleRepository.getEventsForDate(date)
+        } else {
+            flowOf(emptyList())
         }
-        else { flowOf(emptyList()) }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    }
+    private val templatesFlow: Flow<List<DayTemplate>> = templateRepository.getTemplates()
 
-    val templates: StateFlow<List<DayTemplate>> = templateRepository.getTemplates()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    private val selectionFlow = combine(
+        _selectedDate,
+        _selectedTemplate,
+        _pendingTemplateApply
+    ) { date, template, pendingApply ->
+        Triple(date, template, pendingApply)
+    }
 
-    val appliedTemplates: StateFlow<Map<LocalDate, DayTemplate>> = templates.map { templateList ->
-        val map = mutableMapOf<LocalDate, DayTemplate>()
-        templateList.forEach { template ->
-            template.appliedDates.forEach { date ->
-                map[date] = template
+    private val settingsFlow = combine(
+        appPreferences.isFirstLaunch,
+        appPreferences.isDarkTheme,
+        appPreferences.languageTag
+    ) { isFirstLaunch, isDarkTheme, languageTag ->
+        Triple(isFirstLaunch, isDarkTheme, languageTag)
+    }
+
+    val uiState: StateFlow<MainUiState> = combine(
+        selectionFlow,
+        authRepository.currentUser,
+        templatesFlow,
+        itemsFlow,
+        settingsFlow
+    ) { (date, template, pendingApply), user, templatesList, itemsList, (isFirstLaunch, isDarkThemePref, languageTag) ->
+
+        val appliedMap = mutableMapOf<LocalDate, DayTemplate>()
+        templatesList.forEach { dayTemplate ->
+            dayTemplate.appliedDates.forEach { dateItem ->
+                appliedMap[dateItem] = dayTemplate
             }
         }
-        map
+
+        MainUiState(
+            selectedDate = date,
+            selectedTemplate = template,
+            pendingTemplateApply = pendingApply,
+            currentUser = user,
+            templates = templatesList,
+            appliedTemplates = appliedMap,
+            items = itemsList,
+            showOnboarding = isFirstLaunch,
+            isDarkThemePref = isDarkThemePref,
+            languageTag = languageTag,
+            isLoading = false
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyMap()
+        initialValue = MainUiState()
     )
 
+    fun toggleTheme(isDark: Boolean) {
+        viewModelScope.launch {
+            appPreferences.setDarkTheme(isDark)
+        }
+    }
+
+    fun setLanguage(newLanguage: String) {
+        viewModelScope.launch {
+            appPreferences.setLanguageTag(newLanguage)
+        }
+    }
     init {
         syncData(false)
     }
@@ -132,7 +160,8 @@ class MainViewModel @Inject constructor(
                 _userMessage.emit(UiText.StringResource(R.string.success_record_deleted, item.title))
             } catch (e: Exception) {
                 _userMessage.emit(UiText.StringResource(R.string.error_delete_failed))
-            }        }
+            }
+        }
     }
     fun syncData(newSignIn: Boolean) {
         viewModelScope.launch {
@@ -204,6 +233,12 @@ class MainViewModel @Inject constructor(
         _pendingTemplateApply.value = null
     }
 
+    fun dismissOnboarding() {
+        viewModelScope.launch {
+            appPreferences.setFirstLaunchCompleted()
+        }
+    }
+
     fun signInWithGoogle(idToken: String) {
         viewModelScope.launch {
             val result = authRepository.signInWithGoogleToken(idToken)
@@ -213,7 +248,7 @@ class MainViewModel @Inject constructor(
                 syncData(true)
                 _userMessage.emit(UiText.StringResource(R.string.success_sign_in))
             } else {
-                _userMessage.emit(UiText.StringResource(R.string.error_sign_out_failed))
+                _userMessage.emit(UiText.StringResource(R.string.error_sign_in_failed))
             }
         }
     }
